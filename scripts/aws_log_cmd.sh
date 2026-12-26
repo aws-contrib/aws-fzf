@@ -328,6 +328,7 @@ _aws_log_group_preview_help() {
 | **`alt-t`** | Tail logs |
 EOF
 		if "$_aws_log_cmd_source_dir/aws_tmux_view.sh" available; then
+			# shellcheck disable=SC2016
 			printf '%s\n' '| **`alt-w`** | Float a live tail |'
 		fi
 		cat <<'EOF'
@@ -359,6 +360,7 @@ _aws_log_stream_preview_help() {
 | **`alt-t`** | Tail logs |
 EOF
 		if "$_aws_log_cmd_source_dir/aws_tmux_view.sh" available; then
+			# shellcheck disable=SC2016
 			printf '%s\n' '| **`alt-w`** | Float a live tail |'
 		fi
 		cat <<'EOF'

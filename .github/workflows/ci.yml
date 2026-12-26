@@ -24,10 +24,22 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: ralch
+          # Read only: this repository fetches what the repositories it depends on push.
+          skipPush: true
+
+      - name: Run ShellCheck
+        run: nix develop --command shellcheck -x -P . -P scripts aws-fzf scripts/*.sh
 
       - name: Run Tests
         run: |
           nix develop --command bats tests/
+
+      - name: Build Nix Package
+        run: nix build .
 
   release:
     needs: test

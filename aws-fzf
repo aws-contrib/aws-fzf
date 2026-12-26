@@ -7,8 +7,8 @@ set -euo pipefail
 _check_dependencies() {
 	local missing=()
 
-	if [[ "${BASH_VERSINFO[0]}" -lt 4 ]]; then
-		echo "aws-fzf: requires Bash 4.0+ (found ${BASH_VERSION})" >&2
+	if [[ "${BASH_VERSINFO[0]}" -lt 4 || ("${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -lt 4) ]]; then
+		echo "aws-fzf: requires Bash 4.4+ (found ${BASH_VERSION})" >&2
 		echo "  macOS: brew install bash" >&2
 		exit 1
 	fi

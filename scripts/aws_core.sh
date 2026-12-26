@@ -55,6 +55,78 @@ fi
 #   _aws_fzf_options "SECRET"
 #   echo "$data" | fzf "${_fzf_options[@]}" ...
 #
+# _split_fzf_opts()
+#
+# Safely tokenize a shell-quoted option string into an array without eval.
+# Supports single quotes, double quotes, and backslash escapes while never
+# executing command substitutions or shell metacharacters.
+_split_fzf_opts() {
+	local input="$1"
+	local -n _out="$2"
+	_out=()
+
+	local len=${#input}
+	local i=0
+	local token=""
+	local in_token=0
+	local quote=""
+	local ch
+	local bs="\\"
+
+	while ((i < len)); do
+		ch="${input:i:1}"
+		if [[ -n "$quote" ]]; then
+			if [[ "$quote" == "'" ]]; then
+				if [[ "$ch" == "'" ]]; then
+					quote=""
+				else
+					token+="$ch"
+				fi
+			else
+				if [[ "$ch" == '"' ]]; then
+					quote=""
+				elif [[ "$ch" == "$bs" && $((i + 1)) -lt len ]]; then
+					i=$((i + 1))
+					token+="${input:i:1}"
+				else
+					token+="$ch"
+				fi
+			fi
+			in_token=1
+		else
+			case "$ch" in
+			"'" | '"')
+				quote="$ch"
+				in_token=1
+				;;
+			"$bs")
+				if ((i + 1 < len)); then
+					i=$((i + 1))
+					token+="${input:i:1}"
+					in_token=1
+				fi
+				;;
+			$' ' | $'\t' | $'\n')
+				if ((in_token)); then
+					_out+=("$token")
+					token=""
+					in_token=0
+				fi
+				;;
+			*)
+				token+="$ch"
+				in_token=1
+				;;
+			esac
+		fi
+		i=$((i + 1))
+	done
+
+	if ((in_token)); then
+		_out+=("$token")
+	fi
+}
+
 _aws_fzf_options() {
 	local cmd_id="${1:-}"
 
@@ -79,7 +151,7 @@ _aws_fzf_options() {
 	# Add user-provided fzf flags (global)
 	if [[ -n "${FZF_AWS_FLAGS:-}" ]]; then
 		local user_flags=()
-		eval "user_flags=($FZF_AWS_FLAGS)"
+		_split_fzf_opts "$FZF_AWS_FLAGS" user_flags
 		_fzf_options+=("${user_flags[@]}")
 	fi
 
@@ -89,7 +161,7 @@ _aws_fzf_options() {
 		local cmd_flags="${!var_name:-}"
 		if [[ -n "$cmd_flags" ]]; then
 			local cmd_flags_array=()
-			eval "cmd_flags_array=($cmd_flags)"
+			_split_fzf_opts "$cmd_flags" cmd_flags_array
 			_fzf_options+=("${cmd_flags_array[@]}")
 		fi
 	fi
@@ -125,7 +197,11 @@ _aws_fzf_options() {
 #   The AWS region string
 #
 _get_aws_region() {
-	echo "${AWS_REGION:-${AWS_DEFAULT_REGION:-$(aws configure get region 2>/dev/null || echo 'us-east-1')}}"
+	local region="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"
+	if [[ -z "$region" ]]; then
+		region="$(aws configure get region 2>/dev/null || true)"
+	fi
+	echo "${region:-us-east-1}"
 }
 
 # _get_aws_context()
@@ -133,13 +209,11 @@ _get_aws_region() {
 # Get the AWS account and region context identifier
 #
 # DESCRIPTION:
-#   Returns the AWS account ID and region in the format: account_id-region_id
-#   This provides a concrete identifier for displaying where AWS content comes from.
-#   Uses STS to get the account ID and _get_aws_region() for the region.
+#   Returns "${AWS_ACCOUNT_ID}-${AWS_REGION}" (or AWS_DEFAULT_REGION) when both
+#   environment variables are set, otherwise falls back to "${AWS_PROFILE:-unknown}".
 #
 # OUTPUT:
-#   String in format "account_id-region_id" (e.g., "123456789012-us-east-1")
-#   Returns "unknown-region" if STS call fails
+#   String in format "account_id-region_id", profile name, or "unknown"
 #
 _get_aws_account_id() {
 	echo "${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text 2>/dev/null || echo 'unknown')}"
