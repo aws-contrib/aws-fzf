@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/aws-contrib/aws-fzf/compare/v0.7.0...v0.7.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* align CI/hygiene and resolve P0 bugs ([#61](https://github.com/aws-contrib/aws-fzf/issues/61)) ([f40fdea](https://github.com/aws-contrib/aws-fzf/commit/f40fdeacb88c07d8420a4b850f9289a2dba96d6f))
+
 ## [0.7.0](https://github.com/aws-contrib/aws-fzf/compare/v0.6.0...v0.7.0) (2026-11-25)
 
 
