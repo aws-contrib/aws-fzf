@@ -102,6 +102,24 @@ MOCK
 	[ "$output" = "ap-southeast-1" ]
 }
 
+@test "_get_aws_region: falls back to us-east-1 when aws configure returns empty string" {
+	cat > "$MOCK_BIN/aws" << 'MOCK'
+#!/usr/bin/env bash
+exit 0
+MOCK
+	chmod +x "$MOCK_BIN/aws"
+
+	run bash -c "
+		export PATH='$MOCK_BIN:$PATH'
+		source '$PROJECT_ROOT/scripts/aws_core.sh'
+		unset AWS_REGION
+		unset AWS_DEFAULT_REGION
+		_get_aws_region
+	"
+	[ "$status" -eq 0 ]
+	[ "$output" = "us-east-1" ]
+}
+
 # ---------------------------------------------------------------------------
 # _aws_fzf_options
 # ---------------------------------------------------------------------------
@@ -171,6 +189,18 @@ MOCK
 		printf '%s\n' \"\${_fzf_options[@]}\" | grep -qx -- 'alt-I:execute(aws secretsmanager get-secret-value --secret-id {1} | less)'
 	"
 	[ "$status" -eq 0 ]
+}
+
+@test "_aws_fzf_options: does not execute command substitutions in FZF_AWS_SECRET_OPTS" {
+	local marker="$BATS_TEST_TMPDIR/should_not_exist"
+	run bash -c "
+		source '$PROJECT_ROOT/scripts/aws_core.sh'
+		export FZF_AWS_SECRET_OPTS='--height \$(touch $marker)'
+		_aws_fzf_options SECRET
+		printf '%s\n' \"\${_fzf_options[@]}\"
+	"
+	[ "$status" -eq 0 ]
+	[ ! -e "$marker" ]
 }
 
 # ---------------------------------------------------------------------------
